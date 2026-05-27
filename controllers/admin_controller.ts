@@ -18,11 +18,14 @@ import {
 } from "../models/academic_model.ts";
 import {
   deleteInterest,
+  getInterestById,
   getInterests,
+  getInterestStats,
   removeDuplicateInterests,
   removeInvalidEmailInterests,
   setInterestStatus,
 } from "../models/interest_model.ts";
+import { getAdminStatusNotice } from "../utils/interest_status.ts";
 import { getSession } from "../utils/session.ts";
 import {
   validateProgrammeLevel,
@@ -33,6 +36,7 @@ import { renderErrorView } from "../views/error_view.ts";
 import { renderAdminProgrammeFormView } from "../views/admin_programme_form_view.ts";
 import { renderAdminProgrammeAcademicView } from "../views/admin_programme_academic_view.ts";
 
+///
 async function requireAdmin(ctx: Context) {
   const session = await getSession(ctx);
 
@@ -52,6 +56,7 @@ async function requireAdmin(ctx: Context) {
 
   return session;
 }
+///
 
 function parseInterestStatus(
   input: string | null,
@@ -62,13 +67,20 @@ function parseInterestStatus(
   return undefined;
 }
 
-function buildAdminQuery(programmeId?: number, status?: string) {
+function buildAdminQuery(
+  programmeId?: number,
+  status?: string,
+  notice?: string,
+) {
   const params = new URLSearchParams();
   if (programmeId) {
     params.set("programme_id", String(programmeId));
   }
   if (status) {
     params.set("status", status);
+  }
+  if (notice) {
+    params.set("notice", notice);
   }
   return params.toString() ? `?${params.toString()}` : "";
 }
@@ -93,10 +105,12 @@ export async function showAdminDashboard(ctx: Context) {
   const rawNotice = ctx.request.url.searchParams.get("notice") || "";
   const notice = rawNotice ? decodeURIComponent(rawNotice) : "";
   const interests = getInterests(filteredProgrammeId, selectedStatus);
+  const interestStats = getInterestStats(filteredProgrammeId);
 
   ctx.response.body = renderAdminDashboardView(
     programmes,
     interests,
+    interestStats,
     filteredProgrammeId,
     selectedStatus,
     notice,
@@ -183,16 +197,22 @@ export async function updateInterestStatusHandler(
   const params = await ctx.request.body.form();
   const status = params.get("status")?.toString() || "";
 
-  if (status === "pending" || status === "accepted" || status === "rejected") {
-    setInterestStatus(id, status);
-  }
-
   const programmeId = Number(ctx.request.url.searchParams.get("programme_id") || "");
   const filteredProgrammeId = Number.isFinite(programmeId) && programmeId > 0
     ? programmeId
     : undefined;
   const statusFilter = parseInterestStatus(ctx.request.url.searchParams.get("status"));
-  const suffix = buildAdminQuery(filteredProgrammeId, statusFilter);
+
+  let notice = "";
+  if (status === "pending" || status === "accepted" || status === "rejected") {
+    setInterestStatus(id, status);
+    const interest = getInterestById(id);
+    if (interest) {
+      notice = getAdminStatusNotice(status, interest.full_name, interest.programme_title);
+    }
+  }
+
+  const suffix = buildAdminQuery(filteredProgrammeId, statusFilter, notice);
   ctx.response.redirect(`/admin${suffix}`);
 }
 

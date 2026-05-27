@@ -1,6 +1,6 @@
 {
     "tasks": {
-      "dev": "deno run --allow-net --allow-read --allow-write --allow-env app.ts"
+      "dev": "deno run --allow-net --allow-read --allow-write --allow-env --allow-ffi app.ts"
     },
     "imports": {
       "@std/http": "jsr:@std/http@^1.0.11",

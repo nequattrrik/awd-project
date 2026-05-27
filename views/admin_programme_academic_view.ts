@@ -32,96 +32,105 @@ export function renderAdminProgrammeAcademicView(
     <li class="admin-list-item">
       <span>${escapeHtml(leader.full_name)}</span>
       <form method="POST" action="/admin/programmes/${programme.id}/leaders/${leader.id}/delete" class="inline-form">
-        <button type="submit">Remove</button>
+        <button type="submit" class="btn btn-ghost btn-sm">Remove</button>
       </form>
     </li>
   `).join("");
 
-  const modulesRows = modules.map((module) => `
-    <tr>
-      <td>${escapeHtml(module.title)}</td>
-      <td>Year ${module.year_of_study}</td>
-      <td>${escapeHtml(module.module_leader)}</td>
-      <td>${escapeHtml(module.description)}</td>
-      <td class="actions-cell">
-        <form method="POST" action="/admin/programmes/${programme.id}/modules/${module.id}/remove" class="inline-form">
-          <button type="submit">Unassign</button>
-        </form>
-      </td>
-    </tr>
+  const moduleCards = modules.map((module) => `
+    <article class="admin-module-card">
+      <div class="admin-module-card-head">
+        <h3>${escapeHtml(module.title)}</h3>
+        <span class="level-tag">Year ${module.year_of_study}</span>
+      </div>
+      <p class="muted"><strong>Leader:</strong> ${escapeHtml(module.module_leader)}</p>
+      <p>${escapeHtml(module.description)}</p>
+      <form method="POST" action="/admin/programmes/${programme.id}/modules/${module.id}/remove" class="inline-form">
+        <button type="submit" class="btn btn-ghost">Unassign from programme</button>
+      </form>
+    </article>
   `).join("");
 
   return renderLayout(
     `Academic Setup - ${programme.title}`,
     `
-      <section>
-        <h1>Academic Setup: ${escapeHtml(programme.title)}</h1>
-        <p><strong>Level:</strong> ${escapeHtml(programme.level)}</p>
-        ${notice ? `<p class="success">${escapeHtml(notice)}</p>` : ""}
-        <p><a href="/admin">Back to dashboard</a></p>
-      </section>
+      <div class="admin-page">
+        <nav class="admin-breadcrumb" aria-label="Breadcrumb">
+          <a href="/admin">Dashboard</a>
+          <span aria-hidden="true">/</span>
+          <a href="/admin/programmes/${programme.id}/edit">Edit programme</a>
+          <span aria-hidden="true">/</span>
+          <span>Academic setup</span>
+        </nav>
 
-      <section class="admin-columns">
-        <article>
-          <h2>Programme Leaders</h2>
-          <form method="POST" action="/admin/programmes/${programme.id}/leaders" class="form-card">
-            <label>
-              Full name
-              <input type="text" name="full_name" required />
-            </label>
-            <button type="submit">Add leader</button>
-          </form>
-          <ul class="simple-list">
-            ${leadersMarkup || "<li>No leaders assigned yet.</li>"}
-          </ul>
-        </article>
+        <header class="admin-page-header admin-page-header--compact">
+          <div>
+            <span class="level-tag">${escapeHtml(programme.level)}</span>
+            <h1>${escapeHtml(programme.title)}</h1>
+            <p class="muted">Assign programme leaders and modules shown on the public programme page.</p>
+          </div>
+          <div class="admin-page-header-actions">
+            <a href="/admin#programmes" class="btn btn-ghost">Back to dashboard</a>
+            <a href="/admin/programmes/${programme.id}/edit" class="btn btn-outline">Edit details</a>
+          </div>
+        </header>
 
-        <article>
-          <h2>Add Module To Programme</h2>
-          <form method="POST" action="/admin/programmes/${programme.id}/modules" class="form-card">
-            <label>
-              Module title
-              <input type="text" name="title" required />
-            </label>
-            <label>
-              Description
-              <textarea name="description" rows="4" required></textarea>
-            </label>
-            <label>
-              Year of study
-              <select name="year_of_study" required>
-                <option value="1">Year 1</option>
-                <option value="2">Year 2</option>
-                <option value="3">Year 3</option>
-                <option value="4">Year 4</option>
-              </select>
-            </label>
-            <label>
-              Module leader
-              <input type="text" name="module_leader" required />
-            </label>
-            <button type="submit">Add module</button>
-          </form>
-        </article>
-      </section>
+        ${notice ? `<p class="notice-banner success">${escapeHtml(notice)}</p>` : ""}
 
-      <section>
-        <h2>Assigned Modules</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Title</th>
-              <th>Year</th>
-              <th>Leader</th>
-              <th>Description</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${modulesRows || `<tr><td colspan="5">No modules assigned yet.</td></tr>`}
-          </tbody>
-        </table>
-      </section>
+        <div class="admin-columns">
+          <section class="admin-panel">
+            <h2>Programme leaders</h2>
+            <form method="POST" action="/admin/programmes/${programme.id}/leaders" class="form-card auth-form">
+              <label>
+                <span class="label-text">Full name</span>
+                <input type="text" name="full_name" required />
+              </label>
+              <button type="submit" class="btn btn-admin">Add leader</button>
+            </form>
+            <ul class="admin-chip-list">
+              ${leadersMarkup || `<li class="admin-empty-inline">No leaders assigned yet.</li>`}
+            </ul>
+          </section>
+
+          <section class="admin-panel">
+            <h2>Add module</h2>
+            <form method="POST" action="/admin/programmes/${programme.id}/modules" class="form-card auth-form">
+              <label>
+                <span class="label-text">Module title</span>
+                <input type="text" name="title" required />
+              </label>
+              <label>
+                <span class="label-text">Description</span>
+                <textarea name="description" rows="3" required></textarea>
+              </label>
+              <label>
+                <span class="label-text">Year of study</span>
+                <select name="year_of_study" required>
+                  <option value="1">Year 1</option>
+                  <option value="2">Year 2</option>
+                  <option value="3">Year 3</option>
+                  <option value="4">Year 4</option>
+                </select>
+              </label>
+              <label>
+                <span class="label-text">Module leader</span>
+                <input type="text" name="module_leader" required />
+              </label>
+              <button type="submit" class="btn btn-admin">Add module</button>
+            </form>
+          </section>
+        </div>
+
+        <section class="admin-panel">
+          <div class="admin-panel-head">
+            <h2>Assigned modules</h2>
+            <p class="muted">${modules.length} module(s) linked to this programme</p>
+          </div>
+          <div class="admin-module-grid">
+            ${moduleCards || `<p class="admin-empty">No modules assigned yet. Add one using the form above.</p>`}
+          </div>
+        </section>
+      </div>
     `,
     username,
     role,

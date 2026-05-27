@@ -17,18 +17,19 @@
 
   const renderCards = (programmes) => {
     if (!programmes.length) {
-      grid.innerHTML = '<p>No programmes found for your search. Try a different keyword or level.</p>';
+      grid.innerHTML =
+        '<p class="empty-state">No programmes found. Try a different keyword or level.</p>';
       return;
     }
 
     grid.innerHTML = programmes
       .map((programme) => `
         <article class="card">
-          ${programme.image_url ? `<img src="${escapeHtml(programme.image_url)}" alt="${escapeHtml(programme.title)}" class="card-img" />` : ''}
+          ${programme.image_url ? `<img src="${escapeHtml(programme.image_url)}" alt="${escapeHtml(programme.title)}" class="card-img" loading="lazy" />` : ''}
+          <span class="level-tag">${escapeHtml(programme.level)}</span>
           <h2>${escapeHtml(programme.title)}</h2>
-          <p><strong>Level:</strong> ${escapeHtml(programme.level)}</p>
-          <p>${escapeHtml((programme.description || '').slice(0, 120))}...</p>
-          <a href="/programmes/${programme.id}">View programme</a>
+          <p class="card-desc">${escapeHtml((programme.description || '').slice(0, 120))}...</p>
+          <a href="/programmes/${programme.id}" class="btn btn-outline card-cta">View programme</a>
         </article>
       `)
       .join('');

@@ -1,4 +1,10 @@
 import { escapeHtml } from "../utils/html.ts";
+import {
+  getStatusLabel,
+  getStatusMessage,
+  getStatusNextStep,
+  type InterestStatus,
+} from "../utils/interest_status.ts";
 import { renderLayout } from "./layout.ts";
 
 type Programme = {
@@ -23,6 +29,94 @@ type ProgrammeModule = {
   shared_programme_count: number;
 };
 
+type ExistingInterest = {
+  status: InterestStatus;
+  full_name: string;
+  email: string;
+  created_at: string;
+};
+
+function renderInterestSection(
+  programmeId: number,
+  message: string,
+  existingInterest: ExistingInterest | null,
+  isStudent: boolean,
+) {
+  if (existingInterest && existingInterest.status !== "rejected") {
+    const status = existingInterest.status;
+    return `
+      <section class="form-section" id="register-interest">
+        <h2>Your application</h2>
+        ${message ? `<p class="${message.includes("successfully") || message.includes("updated") ? "success" : "error"}">${escapeHtml(message)}</p>` : ""}
+        <div class="interest-status-panel interest-status-panel--page interest-card--${escapeHtml(status)}">
+          <div class="interest-card-header">
+            <span class="status-pill status-${escapeHtml(status)}">${escapeHtml(getStatusLabel(status))}</span>
+            <span class="muted">Submitted ${escapeHtml(existingInterest.created_at)}</span>
+          </div>
+          <p class="interest-status-message">${escapeHtml(getStatusMessage(status))}</p>
+          <p class="interest-next-step"><strong>Next step:</strong> ${escapeHtml(getStatusNextStep(status))}</p>
+          <div class="interest-card-actions">
+            <a href="/my-interests" class="btn btn-primary">Go to My Interests</a>
+            ${
+      status === "pending"
+        ? `<a href="/my-interests" class="btn btn-ghost">Withdraw application</a>`
+        : ""
+    }
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  const reapplyNote = existingInterest?.status === "rejected"
+    ? `
+      <div class="interest-status-panel interest-status-panel--page interest-card--rejected">
+        <span class="status-pill status-rejected">${escapeHtml(getStatusLabel("rejected"))}</span>
+        <p class="interest-status-message">${escapeHtml(getStatusMessage("rejected"))}</p>
+        <p class="interest-next-step">You may submit a new application below if you would like to be considered again.</p>
+      </div>
+    `
+    : "";
+
+  const loginHint = !isStudent
+    ? `<p class="muted">Sign in as a <a href="/login?portal=student">student</a> to track your application status on My Interests.</p>`
+    : "";
+
+  return `
+    <section class="form-section" id="register-interest">
+      <h2>Register your interest</h2>
+      ${message ? `<p class="${message.includes("successfully") || message.includes("updated") ? "success" : "error"}">${escapeHtml(message)}</p>` : ""}
+      ${reapplyNote}
+      ${loginHint}
+      <form method="POST" action="/programmes/${programmeId}/interest" class="form-card auth-form">
+        <label>
+          <span class="label-text">Full name</span>
+          <input
+            type="text"
+            name="full_name"
+            value="${escapeHtml(existingInterest?.full_name ?? "")}"
+            required
+          />
+        </label>
+
+        <label>
+          <span class="label-text">Email</span>
+          <input
+            type="email"
+            name="email"
+            value="${escapeHtml(existingInterest?.email ?? "")}"
+            required
+          />
+        </label>
+
+        <button type="submit" class="btn btn-primary btn-block">
+          ${existingInterest?.status === "rejected" ? "Submit new application" : "Register interest"}
+        </button>
+      </form>
+    </section>
+  `;
+}
+
 export function renderProgrammeView(
   programme: Programme,
   leaders: ProgrammeLeader[],
@@ -30,6 +124,7 @@ export function renderProgrammeView(
   message = "",
   username?: string,
   role?: string,
+  existingInterest: ExistingInterest | null = null,
 ) {
   const leadersMarkup = leaders.length
     ? `<ul class="simple-list">${
@@ -86,23 +181,7 @@ export function renderProgrammeView(
           ${modulesByYear || "<p>No modules assigned to this programme yet.</p>"}
         </section>
 
-        <section class="form-section">
-          <h2>Register your interest</h2>
-          ${message ? `<p class="success">${message}</p>` : ""}
-          <form method="POST" action="/programmes/${programme.id}/interest" class="form-card">
-            <label>
-              Full name
-              <input type="text" name="full_name" required />
-            </label>
-
-            <label>
-              Email
-              <input type="email" name="email" required />
-            </label>
-
-            <button type="submit">Register interest</button>
-          </form>
-        </section>
+        ${renderInterestSection(programme.id, message, existingInterest, role === "student")}
       </article>
     `,
     username,

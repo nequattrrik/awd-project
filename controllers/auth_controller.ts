@@ -7,7 +7,9 @@ import { renderRegisterView } from "../views/register_view.ts";
 import { createSession, destroySession } from "../utils/session.ts";
 
 export function showLogin(ctx: Context) {
-  ctx.response.body = renderLoginView();
+  const portalParam = ctx.request.url.searchParams.get("portal");
+  const portal = portalParam === "admin" ? "admin" : "student";
+  ctx.response.body = renderLoginView("", "", portal);
 }
 
 export function showRegister(ctx: Context) {
@@ -23,14 +25,14 @@ export async function login(ctx: Context) {
   const user = findUserByUsername(username);
 
   if (!user) {
-    ctx.response.body = renderLoginView("Invalid username or password.");
+    ctx.response.body = renderLoginView("Invalid username or password.", username);
     return;
   }
 
   const passwordOk = bcrypt.compareSync(password, user.password_hash);
 
   if (!passwordOk) {
-    ctx.response.body = renderLoginView("Invalid username or password.");
+    ctx.response.body = renderLoginView("Invalid username or password.", username);
     return;
   }
 
@@ -77,6 +79,7 @@ export async function register(ctx: Context) {
   ctx.response.body = renderLoginView(
     "Registration successful. Please login with your student account.",
     username,
+    "student",
   );
 }
 

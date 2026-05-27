@@ -10,7 +10,10 @@ import {
 import {
   createInterest,
   deleteInterestByUser,
+  getInterestByUserAndProgramme,
+  getInterestStatsByUserId,
   getInterestsByUserId,
+  resetRejectedInterest,
 } from "../models/interest_model.ts";
 import { getSession } from "../utils/session.ts";
 import { validateEmail, validateRequired } from "../utils/validation.ts";
@@ -27,6 +30,9 @@ export async function showHome(ctx: Context) {
     ? levelParam
     : "";
   const programmes = searchPublishedProgrammes(keyword, level);
+  const interestStats = session?.role === "student"
+    ? getInterestStatsByUserId(session.userId)
+    : undefined;
 
   ctx.response.body = renderHomeView(
     programmes,
@@ -34,6 +40,7 @@ export async function showHome(ctx: Context) {
     level,
     session?.username,
     session?.role,
+    interestStats,
   );
 }
 
@@ -72,6 +79,9 @@ export async function showProgramme(ctx: RouterContext<"/programmes/:id">) {
 
   const leaders = getProgrammeLeaders(id);
   const modules = getProgrammeModules(id);
+  const existingInterest = session?.role === "student"
+    ? getInterestByUserAndProgramme(session.userId, id)
+    : null;
 
   ctx.response.body = renderProgrammeView(
     programme,
@@ -80,9 +90,11 @@ export async function showProgramme(ctx: RouterContext<"/programmes/:id">) {
     "",
     session?.username,
     session?.role,
+    existingInterest,
   );
 }
 
+///
 export async function registerInterest(
   ctx: RouterContext<"/programmes/:id/interest">,
 ) {
@@ -108,6 +120,11 @@ export async function registerInterest(
     validateRequired(fullName, "Full name"),
     validateEmail(email),
   ].filter(Boolean);
+///
+
+  const existingInterest = session?.role === "student"
+    ? getInterestByUserAndProgramme(session.userId, id)
+    : null;
 
   if (errors.length > 0) {
     ctx.response.body = renderProgrammeView(
@@ -117,20 +134,66 @@ export async function registerInterest(
       errors.join(" "),
       session?.username,
       session?.role,
+      existingInterest,
     );
     return;
   }
 
   const userId = session?.role === "student" ? session.userId : undefined;
+  const existing = userId ? getInterestByUserAndProgramme(userId, id) : null;
+
+  if (existing?.status === "pending") {
+    ctx.response.body = renderProgrammeView(
+      programme,
+      leaders,
+      modules,
+      "You already have an application under review for this programme.",
+      session?.username,
+      session?.role,
+      existing,
+    );
+    return;
+  }
+
+  if (existing?.status === "accepted") {
+    ctx.response.body = renderProgrammeView(
+      programme,
+      leaders,
+      modules,
+      "You have already been accepted for this programme.",
+      session?.username,
+      session?.role,
+      existing,
+    );
+    return;
+  }
+
+  if (existing?.status === "rejected" && userId) {
+    resetRejectedInterest(existing.id, userId, fullName, email);
+    ctx.response.body = renderProgrammeView(
+      programme,
+      leaders,
+      modules,
+      "Your new application has been submitted and is under review again.",
+      session?.username,
+      session?.role,
+      getInterestByUserAndProgramme(userId, id),
+    );
+    return;
+  }
+
   createInterest(id, fullName, email, userId);
+
+  const updatedInterest = userId ? getInterestByUserAndProgramme(userId, id) : null;
 
   ctx.response.body = renderProgrammeView(
     programme,
     leaders,
     modules,
-    "Your interest has been registered successfully.",
+    "Your interest has been registered successfully. Track status on My Interests.",
     session?.username,
     session?.role,
+    updatedInterest,
   );
 }
 
@@ -152,8 +215,10 @@ export async function showMyInterests(ctx: Context) {
 
   const notice = ctx.request.url.searchParams.get("notice") || "";
   const interests = getInterestsByUserId(session.userId);
+  const stats = getInterestStatsByUserId(session.userId);
   ctx.response.body = renderMyInterestsView(
     interests,
+    stats,
     notice,
     session.username,
     session.role,

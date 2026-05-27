@@ -70,6 +70,17 @@ export function getInterests(
   ).all() as InterestRecord[];
 }
 
+export function getInterestById(id: number): InterestRecord | null {
+  const result = db.prepare(
+    `SELECT i.id, i.programme_id, p.title AS programme_title, i.full_name, i.email, i.status, i.created_at
+     FROM interests i
+     JOIN programmes p ON p.id = i.programme_id
+     WHERE i.id = ?`,
+  ).get(id) as InterestRecord | undefined;
+
+  return result ?? null;
+}
+
 export function deleteInterest(id: number) {
   db.prepare("DELETE FROM interests WHERE id = ?").run(id);
 }
@@ -82,6 +93,68 @@ export function getInterestsByUserId(userId: number): InterestRecord[] {
      WHERE i.user_id = ?
      ORDER BY i.created_at DESC, i.id DESC`,
   ).all(userId) as InterestRecord[];
+}
+
+export function getInterestByUserAndProgramme(
+  userId: number,
+  programmeId: number,
+): InterestRecord | null {
+  const result = db.prepare(
+    `SELECT i.id, i.programme_id, p.title AS programme_title, i.full_name, i.email, i.status, i.created_at
+     FROM interests i
+     JOIN programmes p ON p.id = i.programme_id
+     WHERE i.user_id = ? AND i.programme_id = ?
+     ORDER BY i.id DESC
+     LIMIT 1`,
+  ).get(userId, programmeId) as InterestRecord | undefined;
+
+  return result ?? null;
+}
+
+export function getInterestStats(programmeId?: number) {
+  const rows = (programmeId
+    ? db.prepare(
+      `SELECT status, COUNT(*) AS count FROM interests WHERE programme_id = ? GROUP BY status`,
+    ).all(programmeId)
+    : db.prepare(
+      `SELECT status, COUNT(*) AS count FROM interests GROUP BY status`,
+    ).all()) as { status: InterestRecord["status"]; count: number }[];
+
+  const stats = { pending: 0, accepted: 0, rejected: 0, total: 0 };
+  for (const row of rows) {
+    stats[row.status] = row.count;
+    stats.total += row.count;
+  }
+  return stats;
+}
+
+export function getInterestStatsByUserId(userId: number) {
+  const rows = db.prepare(
+    `SELECT status, COUNT(*) AS count
+     FROM interests
+     WHERE user_id = ?
+     GROUP BY status`,
+  ).all(userId) as { status: InterestRecord["status"]; count: number }[];
+
+  const stats = { pending: 0, accepted: 0, rejected: 0, total: 0 };
+  for (const row of rows) {
+    stats[row.status] = row.count;
+    stats.total += row.count;
+  }
+  return stats;
+}
+
+export function resetRejectedInterest(
+  id: number,
+  userId: number,
+  fullName: string,
+  email: string,
+): number {
+  return db.prepare(
+    `UPDATE interests
+     SET full_name = ?, email = ?, status = 'pending'
+     WHERE id = ? AND user_id = ? AND status = 'rejected'`,
+  ).run(fullName, email, id, userId);
 }
 
 export function deleteInterestByUser(id: number, userId: number): number {

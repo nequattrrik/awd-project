@@ -34,6 +34,7 @@ import {
   updateProgrammeHandler,
 } from "../controllers/admin_controller.ts";
 
+///
 const router = new Router();
 
 router
@@ -65,5 +66,5 @@ router
   .post("/admin/interests/cleanup-invalid", removeInvalidInterestsHandler)
   .post("/admin/interests/:id/status", updateInterestStatusHandler)
   .post("/admin/interests/:id/delete", deleteInterestHandler);
-
+///
 export default router;

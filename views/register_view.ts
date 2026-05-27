@@ -5,31 +5,47 @@ export function renderRegisterView(error = "", username = "") {
   return renderLayout(
     "Student Registration",
     `
-      <section class="form-section">
-        <h1>Student Registration</h1>
-        <p class="muted">
-          Create a student account to manage your interests and receive programme updates.
-        </p>
-        ${error ? `<p class="error">${escapeHtml(error)}</p>` : ""}
-        <form method="POST" action="/register" class="form-card">
-          <label>
-            Username
-            <input type="text" name="username" value="${escapeHtml(username)}" required />
-          </label>
+      <section class="auth-page">
+        <div class="auth-intro">
+          <h1>Create student account</h1>
+          <p class="muted">
+            Register to browse programmes and manage your course interests.
+          </p>
+        </div>
 
-          <label>
-            Password
-            <input type="password" name="password" minlength="6" required />
-          </label>
+        <div class="portal-tabs" role="tablist" aria-label="Account type">
+          <span class="portal-tab portal-tab--active" role="tab" aria-selected="true">
+            <span class="portal-tab-title">Student</span>
+            <span class="portal-tab-desc">New account registration</span>
+          </span>
+          <a href="/login?portal=admin" class="portal-tab portal-tab--admin" role="tab">
+            <span class="portal-tab-title">Administrator</span>
+            <span class="portal-tab-desc">Existing staff login</span>
+          </a>
+        </div>
 
-          <label>
-            Confirm password
-            <input type="password" name="confirm_password" minlength="6" required />
-          </label>
+        <div class="form-card auth-card">
+          ${error ? `<p class="error">${escapeHtml(error)}</p>` : ""}
+          <form method="POST" action="/register" class="auth-form">
+            <label>
+              <span class="label-text">Username</span>
+              <input type="text" name="username" value="${escapeHtml(username)}" autocomplete="username" required />
+            </label>
 
-          <button type="submit">Create student account</button>
-        </form>
-        <p class="muted">Already registered? <a href="/login">Go to login</a>.</p>
+            <label>
+              <span class="label-text">Password</span>
+              <input type="password" name="password" minlength="6" autocomplete="new-password" required />
+            </label>
+
+            <label>
+              <span class="label-text">Confirm password</span>
+              <input type="password" name="confirm_password" minlength="6" autocomplete="new-password" required />
+            </label>
+
+            <button type="submit" class="btn btn-primary btn-block">Create student account</button>
+          </form>
+          <p class="auth-footnote muted">Already registered? <a href="/login?portal=student">Sign in here</a>.</p>
+        </div>
       </section>
     `,
   );

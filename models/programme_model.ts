@@ -21,6 +21,7 @@ export function searchPublishedProgrammes(
 ): Programme[] {
   const trimmedKeyword = keyword.trim();
 
+  ///
   if (trimmedKeyword && level) {
     return db.prepare(
       `SELECT id, title, description, level, image_url, published
@@ -31,6 +32,7 @@ export function searchPublishedProgrammes(
        ORDER BY id DESC`,
     ).all(level, `%${trimmedKeyword}%`, `%${trimmedKeyword}%`) as Programme[];
   }
+  ///
 
   if (trimmedKeyword) {
     return db.prepare(
@@ -102,7 +104,24 @@ export function updateProgramme(
 }
 
 export function deleteProgramme(id: number) {
+  db.prepare("DELETE FROM programme_leaders WHERE programme_id = ?").run(id);
+  db.prepare("DELETE FROM programme_modules WHERE programme_id = ?").run(id);
+  db.prepare("DELETE FROM interests WHERE programme_id = ?").run(id);
   db.prepare("DELETE FROM programmes WHERE id = ?").run(id);
+}
+
+/** Keep the oldest row per title; remove extras from repeated seed runs. */
+export function removeDuplicateProgrammes(): number {
+  const duplicateIds = db.prepare(
+    `SELECT id FROM programmes
+     WHERE id NOT IN (SELECT MIN(id) FROM programmes GROUP BY title)`,
+  ).all() as { id: number }[];
+
+  for (const { id } of duplicateIds) {
+    deleteProgramme(id);
+  }
+
+  return duplicateIds.length;
 }
 
 export function setProgrammePublished(id: number, published: number) {
